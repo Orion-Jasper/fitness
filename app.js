@@ -9,7 +9,8 @@ import {
   kind,
   swaps,
   types,
-  defaults,
+  setPlan,
+  rotation,
   routine,
   pace,
   weights,
@@ -162,7 +163,7 @@ function home() {
       "kg",
     ) +
     "</div>" +
-    card(row("<h3>每周训练计划</h3>", btn("plan", "自定义 " + icon(8), "link")))
+    card(row("<h3>训练计划</h3>", btn("plan", "自定义 " + icon(8), "link")))
   );
 }
 function calendar() {
@@ -332,8 +333,9 @@ function settings() {
         "</div>",
     ) +
     card(
-      row("<h2>每周训练计划</h2>", btn("plan", "自定义 " + icon(8), "link")) +
-        db.plan
+      row("<h2>本周安排</h2>", btn("plan", "自定义 " + icon(8), "link")) +
+        week(now)
+          .map(type)
           .map((t, i) =>
             row(
               "周" + days[i],
@@ -347,7 +349,7 @@ function settings() {
       "<h2>本地数据</h2><p>记录仅保存在当前浏览器。清除站点数据或更换设备前，请导出 JSON 备份。</p>" +
         row(btn("export", "导出备份"), btn("import", "恢复备份"), "fill"),
     ) +
-    '<p class="center">动迹　·　V2.0</p>'
+    '<p class="center">动迹　·　V2.1</p>'
   );
 }
 function render() {
@@ -426,24 +428,31 @@ function adjust() {
                 .join("")
             : "") +
           (type(sel) !== "rest" ? btn("skip", "取消当天训练", "wide") : "") +
-          btn("reset", "按每周计划恢复当天", "wide link"),
+          btn("reset", "按计划恢复当天", "wide link"),
   );
 }
 function plan() {
   modal(
-    "每周训练计划",
-    "<p>从今天起生效，保留单独调整和已有训练记录。</p>" +
-      db.plan
+    "训练计划",
+    "<p>" +
+      (db.alternating ? "当前每天交替，跨周继续。" : "当前按固定星期重复。") +
+      " 修改从今天起生效，保留单独调整和已有记录。</p>" +
+      btn(
+        "alternate",
+        "每日交替 · 今天" +
+          short[rotation(now)] +
+          "，明天" +
+          short[rotation(plus(now, 1))],
+        "wide " + (db.alternating ? "active" : ""),
+      ) +
+      "<h3 class='entry'>自定义固定周计划</h3>" +
+      (db.alternating ? week(now).map(rotation) : db.plan)
         .map(
           (t, i) =>
             `<label class="row">周${days[i]}<select style="width:65%">${types.map((x) => `<option value="${x}" ${t === x ? "selected" : ""}>${short[x]}</option>`).join("")}</select></label>`,
         )
         .join("") +
-      row(
-        btn("defaults", "默认排期"),
-        btn("savePlan", "保存计划", "primary"),
-        "fill",
-      ),
+      btn("savePlan", "保存固定周计划", "wide primary"),
   );
 }
 const file = $("input[type=file]");
@@ -646,17 +655,17 @@ document.addEventListener("click", (e) => {
       break;
     case "plan":
       return plan();
-    case "defaults":
-      box
-        .querySelectorAll("select")
-        .forEach((el, i) => (el.value = defaults[i]));
-      return;
+    case "alternate":
     case "savePlan": {
-      const next = [...box.querySelectorAll("select")].map((el) => el.value);
-      db.schedules = db.schedules.filter((x) => x.from <= now);
-      if (db.schedules.at(-1)?.from !== now)
-        db.schedules.push({ from: now, plan: db.plan });
-      db.plan = next;
+      const alternate = act === "alternate";
+      setPlan(
+        db,
+        now,
+        alternate
+          ? db.plan
+          : [...box.querySelectorAll("select")].map((el) => el.value),
+        alternate,
+      );
       save();
       box.close();
       break;

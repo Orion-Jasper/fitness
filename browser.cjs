@@ -43,7 +43,7 @@ const { chromium } = require("playwright-core"),
       process.exitCode = 1;
     });
     p.setDefaultTimeout(3500);
-    await p.clock.install({ time: new Date("2026-12-29T10:00:00+08:00") });
+    await p.clock.install({ time: new Date("2026-12-22T10:00:00+08:00") });
     await p.goto(url);
     await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     const click = (id) =>
@@ -113,7 +113,7 @@ const { chromium } = require("playwright-core"),
     await has("撤销打卡");
     await click("check");
     console.log("strength pass");
-    await click("day:2026-12-28");
+    await click("day:2026-12-21");
     await click("run");
     for (const [k, v] of Object.entries({ km: 5, mins: 26, hr: 145 }))
       await p.fill("[name=" + k + "]", String(v));
@@ -160,7 +160,7 @@ const { chromium } = require("playwright-core"),
       localStorage.setItem(
         "training-calendar-v1",
         JSON.stringify({
-          "2026-12-28": { weight: "73", km: "7", mins: "42", status: "done" },
+          "2026-12-21": { weight: "73", km: "7", mins: "42", status: "done" },
         }),
       );
     });
@@ -185,7 +185,7 @@ const { chromium } = require("playwright-core"),
       await p.evaluate(
         () =>
           JSON.parse(localStorage.getItem("training-calendar-v2")).days[
-            "2026-12-30"
+            "2026-12-23"
           ].type,
       ),
       "strength",
@@ -205,8 +205,27 @@ const { chromium } = require("playwright-core"),
     );
     await click("tab:0");
     await p.clock.fastForward(15 * 3600000);
-    await has("12月30日");
+    await has("12月23日");
+    await p.clock.fastForward(5 * 86400000);
+    await p.reload();
+    await has("12月28日");
+    assert.deepEqual(await p.locator(".grid button small").allTextContents(), [
+      "力量",
+      "跑步",
+      "力量",
+      "跑步",
+      "力量",
+      "跑步",
+      "力量",
+    ]);
+    await click("tab:3");
+    await has("V2.1");
+    await click("tab:0");
+    await p.clock.fastForward(7 * 86400000);
+    await has("1月4日");
+    await has("跑走结合");
     await shot("final");
+    console.log("daily rotation crosses month, year and week");
     console.log("legacy cancel swap year change corrupt backup midnight pass");
   } finally {
     await browser.close();

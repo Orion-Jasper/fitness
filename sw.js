@@ -1,4 +1,4 @@
-const cacheName = "fitness-shell-v2.0.0";
+const cacheName = "fitness-shell-v2.1.0";
 const assets = [
   "./",
   "./index.html",
